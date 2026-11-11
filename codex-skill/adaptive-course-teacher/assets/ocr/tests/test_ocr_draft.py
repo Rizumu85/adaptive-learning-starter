@@ -85,7 +85,7 @@ def fake_engine(result):
 
 
 def run_main(monkeypatch, *argv):
-    monkeypatch.setattr(sys, 'argv', ['ocr_draft.py', *map(str, argv)])
+    monkeypatch.setattr(sys, 'argv', ['ocr_draft.py', '--rapid', *map(str, argv)])
     ocr_draft.main()
 
 
@@ -195,6 +195,27 @@ def test_fast_hands_the_pages_to_the_program_and_never_loads_rapidocr(tmp_path, 
     ocr_draft.main()
     assert seen['cmd'][1] == str(program / 'ocr-fast.dll') and seen['cmd'][3] == str(tmp_path / 'out')
     assert seen['listing'] == f'p1\t{image.resolve()}'
+
+
+def test_the_fast_engine_is_the_default(tmp_path, monkeypatch, capsys):
+    one_page(tmp_path)
+    make, _ = fake_engine(types.SimpleNamespace(boxes=None, txts=None, scores=None))
+    monkeypatch.setattr(ocr_draft, 'engine', make)
+    monkeypatch.setattr(ocr_draft.shutil, 'which', lambda name: None)
+    monkeypatch.setattr(sys, 'argv', ['ocr_draft.py', str(tmp_path / '*.png'), str(tmp_path / 'out')])
+    ocr_draft.main()
+    assert 'fast engine: the .NET 10 SDK is not installed' in capsys.readouterr().err
+    assert (tmp_path / 'out' / 'p1.json').exists()
+
+
+def test_rapid_skips_the_fast_engine(tmp_path, monkeypatch):
+    one_page(tmp_path)
+    make, _ = fake_engine(types.SimpleNamespace(boxes=None, txts=None, scores=None))
+    monkeypatch.setattr(ocr_draft, 'engine', make)
+    monkeypatch.setattr(ocr_draft, 'fast', lambda *a: pytest.fail('--rapid must not try the fast engine'))
+    monkeypatch.setattr(sys, 'argv', ['ocr_draft.py', '--rapid', str(tmp_path / '*.png'), str(tmp_path / 'out')])
+    ocr_draft.main()
+    assert (tmp_path / 'out' / 'p1.json').exists()
 
 
 def test_a_glob_that_matches_nothing_stops_with_a_message(tmp_path, monkeypatch):

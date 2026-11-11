@@ -134,7 +134,7 @@ The script, styles, box-finding tool and data fields are in `assets/note-zones/`
 
 The card may not cover the note it belongs to and may not leave the screen. Of the places below, above, right and left of the note it takes the first where it hides no other note, and failing that the one where it hides least. A note too long to fit whole in any of them is not a reason to widen the card or to send the reader to another view: the card takes the place with the most room, is cut to it, and scrolls once pinned. Check this in screenshots of the interactive states, not only of the page at rest: a note at each edge, one at the bottom of the screen, and the two notes that sit closest together.
 
-**Where the boxes come from.** Run OCR on the page rendered at 2300 px wide or more (`assets/ocr/ocr_draft.py --fast`), then `assets/note-zones/note_boxes.py`, which pairs the lines it finds inside the picture with the notes already transcribed and says how sure it is:
+**Where the boxes come from.** Run OCR on the page rendered at 2300 px wide or more (`assets/ocr/ocr_draft.py`), then `assets/note-zones/note_boxes.py`, which pairs the lines it finds inside the picture with the notes already transcribed and says how sure it is:
 
 | Verdict | What it means | What to do |
 | --- | --- | --- |

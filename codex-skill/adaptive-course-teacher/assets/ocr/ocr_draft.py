@@ -1,20 +1,24 @@
-"""Draft text from scanned pages with PP-OCRv6 medium (RapidOCR), locally and offline.
+"""Draft text from scanned pages with PP-OCRv6 medium, locally and offline.
 
 One recognizer reads simplified and traditional Chinese, Japanese and English. The output is a
 draft and a search aid: every line still has to be checked against the page before it counts as
 the book's text.
 
-    pip install "rapidocr>=3.9.2" onnxruntime pymupdf   # an older RapidOCR falls back to PP-OCRv5
     python ocr_draft.py book.pdf 11-35 work/ocr/          # PDF pages 11 to 35 (1-based)
     python ocr_draft.py "work/source/p0*.jpg" work/ocr/   # page images
-    python ocr_draft.py --fast book.pdf 1-200 work/ocr/   # same model through the .NET program in simd/
+    python ocr_draft.py --rapid book.pdf 1-20 work/ocr/   # force the backup engine (RapidOCR)
 
---fast needs the .NET 10 SDK. The first run builds simd/ once into ~/.cache/adaptive-course-teacher
+The default engine is the .NET program in simd/ (SimdPaddleOCR); it needs the .NET 10 SDK.
+RapidOCR is the backup, used when that engine cannot run (the reason is printed) or with --rapid,
+for a tool that needs each line's 0-1 confidence score:
+    pip install "rapidocr>=3.9.2" onnxruntime pymupdf   # an older RapidOCR falls back to PP-OCRv5
+--fast is still accepted; it is the default now.
+
+The first run builds simd/ once into ~/.cache/adaptive-course-teacher
 (or OCR_FAST_CACHE), which downloads its packages and the model. It uses the GPU through Vulkan or Metal when the machine has a capable one (about 0.15 s a
 page on a recent desktop card, against about 9 s through RapidOCR) and the CPU otherwise (about 3 s).
 The text matches RapidOCR's to within a few characters a page; "score" is null, because the library
-does not report a confidence between 0 and 1. When it cannot run, the reason is printed and RapidOCR
-does the pages instead.
+does not report a confidence between 0 and 1.
 
 Both engines write one box per line. The fast engine can also estimate a box per character; that is
 not written out yet. Add it in simd/Program.cs (see the note at its top) when something needs a
@@ -41,7 +45,7 @@ import numpy as np
 from PIL import Image
 
 DPI = 200  # render resolution for PDF pages; small captions read better at 200 than at 150
-FAST = Path(__file__).with_name('simd')  # source of the .NET program behind --fast
+FAST = Path(__file__).with_name('simd')  # source of the .NET program, the default engine
 # where it is built: outside the skill, so build files (which record local paths) never sit in it
 CACHE = Path(os.environ.get('OCR_FAST_CACHE') or Path.home() / '.cache' / 'adaptive-course-teacher' / 'ocr-fast')
 
@@ -82,7 +86,7 @@ def pages(source, spec):
 def fast(source, spec, out):
     """Run the pages through the .NET program. False, after saying why, when it cannot run."""
     def no(reason):
-        print(f'--fast: {reason}; using RapidOCR instead', file=sys.stderr)
+        print(f'fast engine: {reason}; using RapidOCR instead', file=sys.stderr)
         return False
     dotnet = shutil.which('dotnet')
     if not dotnet:
@@ -96,7 +100,7 @@ def fast(source, spec, out):
     program = built_program()
     newest = max(path.stat().st_mtime for path in FAST.glob('*') if path.is_file())
     if program is None or program.stat().st_mtime < newest:
-        print(f'--fast: building the engine in {CACHE} (downloads its packages and the model)', file=sys.stderr)
+        print(f'fast engine: building it in {CACHE} (downloads its packages and the model)', file=sys.stderr)
         built = subprocess.run([dotnet, 'build', str(FAST), '-c', 'Release', '--artifacts-path', str(CACHE)], capture_output=True, text=True)
         program = built_program()
         if built.returncode or program is None:
@@ -117,7 +121,7 @@ def fast(source, spec, out):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != '--fast']
+    args = [a for a in sys.argv[1:] if a not in ('--fast', '--rapid')]
     pdf = len(args) > 0 and args[0].lower().endswith('.pdf')
     if len(args) < (3 if pdf else 2):
         sys.exit(__doc__)
@@ -127,7 +131,7 @@ def main():
         sys.exit(f'no page images match {source}')
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    if '--fast' in sys.argv[1:] and fast(source, spec, out):
+    if '--rapid' not in sys.argv[1:] and fast(source, spec, out):
         return
     ocr = engine()
     for label, image in pages(source, spec):

@@ -78,7 +78,7 @@ A style rule of the reader, not of `note-zones.css`, because it depends on how t
 ## Finding the boxes
 
 ```
-python <skill>/assets/ocr/ocr_draft.py --fast "work/pages/p0*.png" work/ocr/      # pages rendered 2300 px wide or more
+python <skill>/assets/ocr/ocr_draft.py "work/pages/p0*.png" work/ocr/      # pages rendered 2300 px wide or more
 python note_boxes.py work/ocr/p0038.json --bounds 54 95 950 705 --notes notes.json --sheet check.png --page work/pages/p0038.png
 python note_boxes.py --batch figures.json --ocr-dir work/ocr --out boxes.json --report report.json
 ```

@@ -108,7 +108,7 @@ Work through one unit completely before starting the next.
 
    Other units:
    - their pages changed only in the stylesheet version, if at all. A general fix in the generator that improves every unit is welcome, but then open those units too before publishing them, or switch the fix on unit by unit.
-6. **Record and commit per unit.** In `NOTES.md`, one line per group: pages, figure ids, verdict, what was done, what is still missing. Then the open list.
+6. **Record and commit per unit.** One line per group (pages, figure ids, verdict, what was done, what is still missing) in a review log outside `NOTES.md`, such as a history file in `reference/`; `NOTES.md` stays a short checkpoint ("Keep Project Files Readable" in `project-setup.md`) and keeps only the open list.
 
 ## Notes on the picture
 

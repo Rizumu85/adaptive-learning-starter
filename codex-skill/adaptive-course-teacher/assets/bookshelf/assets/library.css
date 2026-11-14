@@ -23,12 +23,10 @@
   --current-lift:14;
   --page-edge:#f3eee1;
   --page-top:#f3eee1;
-  --page-line:#ddd5c3;
   --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
   --song:ReadingOldSong,"Songti SC",SimSun,serif;
   --heading:ReadingHeading,"Songti SC",SimSun,serif;
   --ui-font:MiSansLocal,var(--sans);
-  --ease-out:cubic-bezier(.2,.8,.2,1);
   /* 苹果式临界阻尼弹簧（阻尼 1.0、响应 0.35s）：起步干脆、收尾被轻轻托住，没有回弹 */
   --spring:cubic-bezier(.2,.9,.25,1);
   --spring-time:300ms;
@@ -76,9 +74,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 .now{min-height:78px;margin-top:clamp(20px,6vh,64px);text-align:center}
 .now strong{display:block;font:900 28px/1.35 var(--heading);color:var(--ink)}
 .now span{display:block;margin-top:4px;font-size:14px;color:var(--muted)}
-/* 上次读到：书名区最后一行小字链接（强调色，标出读者读到的地方），在新标签页打开那一章那一节；放不下时截成一行，不换行。
-   书排的上沿压着这一行的下边，所以把它抬到书排上面一层，才点得到 */
-
 /* 一排正面封面。整排共用一个透视相机，视点在当前书的上方：
    当前书正对视线、稍微抬起；右边的书露出书脊，左边的书露出书页切口，都看得到顶面 */
 /* 像 Paper 的手帐转盘：选中的书停在正中间、放大抬起；视点固定在中间，

@@ -106,7 +106,7 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')
   // 章节速览：页面右侧一列细刻度，展示本章结构。本章目录里的节是长刻度，节里的小标题是短刻度；
   // 平时很淡，指过去变清楚，悬停显示标题，点击跳过去；正在读的地方加深。
   // 刻度放在正文右侧的空白里，空白不够时隐藏；触屏改用下面的拖动条。重新打开页面时浏览器自己会回到上次的滚动位置，刻度上不另标“上次读到”
-  // （读到哪一章哪一节另由下面的“上次读到”记在服务器上，给目录页和书架用）。
+  // （读到哪一章哪一节另由下面的“上次读到”记在服务器上，给目录页用）。
   const main = document.querySelector('main');
   const headingText = (node) => {
     const copy = node.cloneNode(true);
@@ -698,8 +698,8 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')
 // 第一次来时把现有章节都记为看到过，什么都不标。章节页不写记录。
 // 网址加 ?preview-new 时，假装最后一章是新加的，只用来预览样子，不写入记录。本地打开文件或没有接口时什么都不做。
 //
-// 上次读到：章节页记下读者读到哪一章、哪一节；目录页在页头下给一行“继续阅读 · 章名 · 节名”，并在那一章的章名后标“上次”；
-// 书架在当前那本书下面写“上次读到：…”。服务器按登录邮箱给每位读者存一份，里面每本书一条（GET /api/position 取全部，
+// 上次读到：章节页记下读者读到哪一章、哪一节；目录页在窗口右下角翻起一个页角（继续阅读），并在那一章的章名后标“上次”；
+// 书架上不显示。服务器按登录邮箱给每位读者存一份，里面每本书一条（GET /api/position 取全部，
 // PUT /api/position/<书架 id> 记一本）。只记章和节，不记滚动位置：重新打开同一章时浏览器自己会回到原来的滚动位置。
 // 正在读的节（顶栏记着的那一节）变了，停 2 秒后记下；离开页面或切到别的标签页时立刻记下。第一次读取成功后才开始记，
 // 所以本地打开文件或没有这个接口时什么都不做。这一次打开页面后还没读到过任何一节时，停在本章开头不覆盖同一章里更深的位置。
@@ -721,7 +721,7 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')
   const tag = (chapter, className, text) => {
     const target = same(new URL(chapter.url, location.href).href);
     const found = [...document.querySelectorAll('a[href]')]
-      .filter((link) => !link.closest('.rc-bar, .rc-foot, .rc-continue') && same(link.href) === target && !link.querySelector(`.${className}`));
+      .filter((link) => !link.closest('.rc-bar, .rc-foot') && same(link.href) === target && !link.querySelector(`.${className}`));
     const whole = found.filter((link) => !link.hash);
     (whole.length ? whole : found).forEach((link) => {
       const mark = document.createElement('span');
@@ -752,7 +752,7 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')
   // 页角底下露出上次那一章；指上去掀得更高、露出“继续阅读 →”和节名；点一下页角扫过整屏像翻过一页，再进入那一章。
   // 不放在顶栏里：顶栏留给书名，手机上也不挤
   function showContinue(position) {
-    document.querySelectorAll('.rc-continue, .rc-last, .rc-peel').forEach((node) => node.remove());
+    document.querySelectorAll('.rc-last, .rc-peel').forEach((node) => node.remove());
     document.documentElement.classList.remove('rc-has-peel');
     const chapter = position && info.chapters.find((c) => c.id === position.chapter);
     if (!chapter) return;

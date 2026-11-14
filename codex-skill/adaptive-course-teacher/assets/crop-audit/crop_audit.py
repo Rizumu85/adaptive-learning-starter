@@ -166,10 +166,6 @@ def ink_share(path):
     return inked / total if total else 0
 
 
-def _covered(area, excluded):
-    return any(a <= area[0] and b <= area[1] and c >= area[2] and d >= area[3] for a, b, c, d in excluded)
-
-
 def _visible(fig, box, area, page, unit):
     """Mask of `area` that is opaque in the figure's output, or None when there is no output to read."""
     path = fig.get('image')

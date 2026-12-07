@@ -1,6 +1,8 @@
-# Making Folded Reading Data
+# Making Gist Data (formerly Folded Reading)
 
-How to produce the key sentences and gists that the chrome's folded reading shows (`references/reader-chrome.md`, "Folded reading"). Read this before adding folded reading to a book. The learner decides which books get it; a book whose rules forbid AI text in the reading edition needs their say-so for the gists.
+How to produce the chapter and section gists the chrome shows (`references/reader-chrome.md`, "Chapter and section gists"). The learner decides which books get them; a book whose rules forbid AI text in the reading edition needs their say-so.
+
+Folded reading (each paragraph reduced to its key sentences behind a switch) was retired on 2026-12-06; the chrome now lights the sentence under the pointer instead, with no data. For a new book, write only `chapters` and `sections`, leave `paragraphs` empty, and skip the per-paragraph key sentences in the prompt; the sentence-splitting rules below then only matter for books that already carry them. Existing books keep their `paragraphs` data and spans: they are harmless, and removing them would mean rebuilding every page.
 
 ## Shape
 

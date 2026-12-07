@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text fold motion · archive demo</title>
+<link rel="stylesheet" href="text-fold.css">
+<style>
+  :root{--rc-ink:#18181b;--rc-paper:#f7f5ef;--rc-accent:#147d8f;--rc-muted:#6b6f72;--rc-font:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;
+    --rc-spring:linear(0,0.067,0.205,0.358,0.499,0.619,0.715,0.79,0.848,0.89,0.921,0.944,0.96,0.972,0.981,0.986,0.991,0.993,0.995,0.997,0.998,0.999,1)}
+  body{margin:0;background:var(--rc-paper);color:var(--rc-ink);font:18px/1.9 "Songti SC","Noto Serif SC","SimSun",serif}
+  .rc-bar{position:sticky;top:0;display:flex;justify-content:flex-end;padding:8px 24px;background:var(--rc-paper);border-bottom:1px solid #e5e3dc}
+  .rc-toggle{border:0;background:none;font:600 15px/1.4 var(--rc-font);color:var(--rc-muted);padding:8px;cursor:pointer}
+  .rc-toggle[aria-checked=true]{color:var(--rc-ink);text-decoration:underline 2px var(--rc-accent);text-underline-offset:6px}
+  main{max-width:680px;margin:40px auto;padding:0 24px}
+  p{margin:0 0 1.2em}
+</style>
+</head>
+<body>
+<div class="rc-bar"><div class="rc-tools"></div></div>
+<main>
+  <p data-fold><span class="rc-rest">清晨的光线偏冷，影子边缘比较清楚。</span><span class="rc-brief">画户外写生时，先定下光从哪边来，再决定整张画的冷暖。</span></p>
+  <p data-fold><span class="rc-rest">很多初学者一上来就画细节，画到一半才发现明暗关系不对。</span><span class="rc-rest">这时候往往只能整片刮掉重来。</span><span class="rc-brief">更稳的做法是先用三四个大色块把亮部、暗部和中间调摆出来。</span><span class="rc-rest">色块之间的边界可以先粗糙一些，后面再慢慢收紧。</span><span class="rc-brief">大关系对了，细节怎么加都不会乱。</span></p>
+  <p data-fold><span class="rc-brief">暗部的颜色通常会受到周围环境的反光影响。</span><span class="rc-rest">比如站在草地上的人，下巴底下往往带一点绿色。</span></p>
+  <p data-fold><span class="rc-rest">天空不是一整块均匀的蓝。</span><span class="rc-rest">靠近太阳的地方更亮、更暖，越往对面越深、越冷。</span><span class="rc-brief">把这种渐变画出来，画面马上就有了空气感。</span></p>
+</main>
+<script>
+  // Stand-in for the reader chrome's top bar: flip the switch and announce the change
+  document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('.rc-bar .rc-toggle');
+    if (!toggle) return;
+    toggle.setAttribute('aria-checked', String(toggle.getAttribute('aria-checked') !== 'true'));
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+</script>
+<script src="text-fold.js"></script>
+</body>
+</html>

@@ -1000,174 +1000,122 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')
   if (document.readyState === 'complete') start();
   else addEventListener('load', start, { once: true });
 })();
-// 折叠：正文里标了要点句（.rc-brief，作者原句一字不改）的页面，顶栏多一个“折叠”开关。折叠时每段只显示要点句，
-// 段末一个省略号；点一段在原地展开全文，展开后段末有一个“折回”小按钮，只有点它才收回（乱点不会收回去）。
-// 默认折叠；读者关掉后记在本机，换一章也保持关着。没有要点句的页面不出现。
-// 动效（学 TextFold）：要点句里每个字从旧位置滑到新位置。为了不改动正文排版（改了会让断行跳一下），
-// 不去拆正文，而是量出每个字的位置，在上面一层放这些字的替身飞过去，落定后换回正文；折起来的句子淡入，
-// 段落高度平滑变化；展开后读过的要点句淡一档（替身在路上就变过去），新出来的句子是正文墨色。只动视野里的段落；减少动态效果时只淡入淡出
+// Sentence under the pointer: in body text, the sentence the pointer rests on gets a warm wash, like selecting the
+// part one is reading. Painted with the CSS Custom Highlight API, so the text and its layout are never touched.
+// Sentences come from the browser's sentence segmenter in the paragraph's language; one under 16 characters joins
+// the next. Short lines (page marks, metadata) and paragraphs in headers, figures, notes, lists and tables are left
+// alone. On touch screens a tap lights a sentence and a second tap, or a tap elsewhere, clears it.
 (() => {
-  const tools = document.querySelector('.rc-bar .rc-tools');
-  if (!tools || !document.querySelector('p[data-fold]')) return;
+  if (!(window.CSS && CSS.highlights && window.Highlight && window.Intl && Intl.Segmenter)) return;
+  const main = document.querySelector('main');
+  if (!main) return;
   const root = document.documentElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const spring = getComputedStyle(root).getPropertyValue('--rc-spring').trim() || 'cubic-bezier(0.23,1,0.32,1)';
-  const easeOut = 'cubic-bezier(0.23,1,0.32,1)';
-  const FLY = 520;
-
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'rc-toggle rc-skim-toggle';
-  toggle.setAttribute('role', 'switch');
-  toggle.textContent = '折叠';
-  toggle.title = '每段只显示作者原文里的要点句，点一段展开全文';
-  const refoldButton = () => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'rc-refold';
-    button.title = '折回要点';
-    button.setAttribute('aria-label', '折回要点');
-    button.innerHTML = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M3 9 8 4l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    return button;
+  const SKIP = 'header, figure, figcaption, nav, aside, li, table, dialog, footer, [role="heading"], [class^="rc-"], [class*=" rc-"]';
+  const MIN = 16;
+  const readable = (p) => {
+    if (!p || !main.contains(p) || p.textContent.trim().length < 24) return false;
+    const skip = p.closest(SKIP);
+    return !skip || !main.contains(skip);
   };
-  // 对照页里一段的原文和译文是一对，一起开合
-  const pair = (p) => [...(p.closest('.bilingual')?.querySelectorAll(':scope > p[data-fold]') || [p])];
-  const setOpen = (p, open) => {
-    p.classList.toggle('rc-open', open);
-    p.querySelector(':scope > .rc-refold')?.remove();
-    if (open) p.append(refoldButton());
+  const segmenters = new Map();
+  const segmenter = (lang) => {
+    if (!segmenters.has(lang)) segmenters.set(lang, new Intl.Segmenter(lang || undefined, { granularity: 'sentence' }));
+    return segmenters.get(lang);
   };
-
-  // 要点句里每个看得见的字的位置（只量，不改正文）
-  const glyphs = (p) => {
+  // [start, end) character offsets of each piece of the paragraph's text
+  const pieces = (p) => {
+    if (p.rcPieces) return p.rcPieces;
+    const text = p.textContent;
     const out = [];
-    const range = document.createRange();
-    for (const brief of p.querySelectorAll('.rc-brief')) {
-      const walker = document.createTreeWalker(brief, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        // 量的时候就把字体和颜色记成定值：computed style 是活的，正文变透明后再读就成了透明
-        const cs = getComputedStyle(node.parentElement);
-        const style = { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color };
-        let i = 0;
-        for (const ch of node.data) {
-          const next = i + ch.length;
-          if (ch.trim()) {
-            range.setStart(node, i);
-            range.setEnd(node, next);
-            const rect = range.getClientRects()[0];
-            if (rect && rect.width) out.push({ ch, rect, style });
-          }
-          i = next;
-        }
+    let start = null;
+    for (const { index, segment } of segmenter(p.closest('[lang]')?.lang || root.lang).segment(text)) {
+      if (start === null) start = index;
+      if (text.slice(start, index + segment.length).replace(/\s/g, '').length >= MIN) {
+        out.push([start, index + segment.length]);
+        start = null;
       }
     }
-    return out;
+    if (start !== null) {
+      if (out.length) out[out.length - 1][1] = text.length;
+      else out.push([start, text.length]);
+    }
+    return (p.rcPieces = out);
   };
-  const visible = (p) => {
-    const r = p.getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight;
+  // A text position (node, offset) inside p as a character offset, and back
+  const offsetOf = (p, node, offset) => {
+    const r = document.createRange();
+    r.setStart(p, 0);
+    r.setEnd(node, offset);
+    return r.toString().length;
   };
-
-  // change() 改变折叠状态；paragraphs 里在视野内的段落会动起来
-  const fold = (paragraphs, change, opening) => {
-    const moving = paragraphs.filter(visible).slice(0, 16);
-    for (const p of moving) p.rcStop?.();
-    if (reduce.matches || !moving.length) {
-      change();
-      if (opening) for (const p of moving) for (const rest of p.querySelectorAll('.rc-rest')) rest.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease' });
+  const pointAt = (p, at) => {
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    let seen = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (seen + node.data.length >= at) return [node, at - seen];
+      seen += node.data.length;
+    }
+    return [p, p.childNodes.length];
+  };
+  const caretAt = (x, y) => {
+    if (document.caretPositionFromPoint) {
+      const c = document.caretPositionFromPoint(x, y);
+      return c && [c.offsetNode, c.offset];
+    }
+    const r = document.caretRangeFromPoint?.(x, y);
+    return r && [r.startContainer, r.startOffset];
+  };
+  let lit = null;
+  const light = (p, piece) => {
+    if (lit && p === lit.p && piece === lit.piece) return;
+    if (!p) {
+      lit = null;
+      CSS.highlights.delete('rc-reading');
       return;
     }
-    const run = () => {
-      const before = moving.map((p) => ({ p, glyphs: glyphs(p), height: p.getBoundingClientRect().height }));
-      change();
-      const layer = document.createElement('div');
-      layer.className = 'rc-fly';
-      layer.setAttribute('aria-hidden', 'true');
-      document.body.append(layer);
-      const sx = scrollX;
-      const sy = scrollY;
-      const all = [];
-      for (const { p, glyphs: from, height } of before) {
-        const to = glyphs(p);
-        const animations = [];
-        p.classList.add('rc-flying');
-        from.forEach((g, i) => {
-          const end = to[i];
-          if (!end || end.ch !== g.ch) return;
-          const twin = document.createElement('span');
-          twin.textContent = g.ch;
-          const s = g.style;
-          Object.assign(twin.style, {
-            left: `${end.rect.left + sx}px`, top: `${end.rect.top + sy}px`, height: `${end.rect.height}px`, lineHeight: `${end.rect.height}px`,
-            fontFamily: s.fontFamily, fontSize: s.fontSize, fontWeight: s.fontWeight, fontStyle: s.fontStyle, color: s.color,
-          });
-          layer.append(twin);
-          const dx = g.rect.left - end.rect.left;
-          const dy = g.rect.top - end.rect.top;
-          // 替身飞的时候保持原来的墨色，只管移动；变色等落定以后再慢慢来（见下面），免得边动边变显得生硬
-          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) animations.push(twin.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, { duration: FLY, easing: spring }));
-        });
-        const after = p.getBoundingClientRect().height;
-        if (Math.abs(after - height) > 1) animations.push(p.animate({ height: [`${height}px`, `${after}px`] }, { duration: 380, easing: easeOut }));
-        if (opening) for (const rest of p.querySelectorAll('.rc-rest')) animations.push(rest.animate({ opacity: [0, 1] }, { duration: 360, delay: 120, easing: easeOut, fill: 'backwards' }));
-        let stopped = false;
-        p.rcStop = () => { if (stopped) return; stopped = true; animations.forEach((a) => a.cancel()); p.classList.remove('rc-flying'); };
-        all.push(...animations);
-        // 落定后换回正文；读过的要点句这时才从原来的墨色慢慢退成淡墨（展开），或慢慢回到正文墨色（折回）
-        const fromColor = from[0]?.style.color;
-        const toColor = to[0]?.style.color;
-        Promise.allSettled(animations.map((a) => a.finished)).then(() => {
-          if (stopped) return;
-          stopped = true;
-          p.classList.remove('rc-flying');
-          if (!fromColor || !toColor || fromColor === toColor) return;
-          for (const brief of p.querySelectorAll('.rc-brief')) {
-            brief.animate({ color: [fromColor, toColor] }, { duration: opening ? 900 : 450, delay: opening ? 120 : 0, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'backwards' });
-          }
-        });
-      }
-      Promise.allSettled(all.map((a) => a.finished)).then(() => layer.remove());
-      // 保险：动画迟迟没放完（页面在后台被放慢等）时，换回正文、收掉替身，不留空白
-      setTimeout(() => { for (const { p } of before) p.rcStop?.(); layer.remove(); }, FLY + 1500);
-    };
-    if (opening) { run(); return; }
-    // 收回：先让要折起来的句子淡出，再让要点句滑回去
-    const fading = moving.flatMap((p) => [...p.querySelectorAll('.rc-rest')].map((rest) =>
-      rest.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease', fill: 'forwards' })));
-    Promise.allSettled(fading.map((a) => a.finished)).then(() => { run(); fading.forEach((a) => a.cancel()); });
+    lit = { p, piece };
+    const text = p.textContent;
+    let [a, b] = piece;
+    while (a < b && /\s/.test(text[a])) a += 1;
+    while (b > a && /\s/.test(text[b - 1])) b -= 1;
+    const r = document.createRange();
+    r.setStart(...pointAt(p, a));
+    r.setEnd(...pointAt(p, b));
+    CSS.highlights.set('rc-reading', new Highlight(r));
   };
-
-  const setSkim = (on) => {
-    root.classList.toggle('rc-skim', on);
-    toggle.setAttribute('aria-checked', String(on));
-    for (const p of document.querySelectorAll('p[data-fold].rc-open')) setOpen(p, false);
+  const pieceAt = (x, y) => {
+    const p = document.elementFromPoint(x, y)?.closest('p');
+    if (!readable(p)) return [null];
+    const caret = caretAt(x, y);
+    if (!caret || !p.contains(caret[0])) return lit && lit.p === p ? [p, lit.piece] : [null];
+    const at = offsetOf(p, ...caret);
+    const list = pieces(p);
+    return [p, list.find(([, end]) => at < end) || list[list.length - 1]];
   };
-  let saved = true;
-  try { saved = localStorage.getItem('rc-skim') !== '0'; } catch { /* 存不了就每次按默认折叠 */ }
-  setSkim(saved);
-  tools.prepend(toggle);
-  // 顶栏的点击处理已经翻转了 aria-checked 并派发 change
-  toggle.addEventListener('change', () => {
-    const on = toggle.getAttribute('aria-checked') === 'true';
-    toggle.setAttribute('aria-checked', String(!on));  // 先复原，由 setSkim 在动画里改
-    const targets = [...document.querySelectorAll('p[data-fold]')].filter((p) => !p.classList.contains('rc-open'));
-    fold(targets, () => setSkim(on), !on);
-    try { localStorage.setItem('rc-skim', on ? '1' : '0'); } catch { /* 同上 */ }
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  let frame = 0;
+  let pointer = null;
+  const follow = () => {
+    if (!pointer || frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; if (pointer) light(...pieceAt(...pointer)); });
+  };
+  document.addEventListener('pointermove', (event) => {
+    if (!fine.matches || event.pointerType !== 'mouse') return;
+    pointer = [event.clientX, event.clientY];
+    follow();
+  }, { passive: true });
+  // The page scrolling under a resting pointer brings another sentence under it
+  addEventListener('scroll', follow, { passive: true });
+  document.addEventListener('mouseout', (event) => {
+    if (event.relatedTarget) return;
+    pointer = null;
+    light(null);
   });
   document.addEventListener('click', (event) => {
-    if (!root.classList.contains('rc-skim')) return;
-    const refold = event.target.closest('.rc-refold');
-    if (refold) {
-      const both = pair(refold.closest('p[data-fold]'));
-      fold(both, () => both.forEach((p) => setOpen(p, false)), false);
-      return;
-    }
-    if (event.target.closest('a, button, .note-zone')) return;
-    const p = event.target.closest('p[data-fold]:not(.rc-open)');
-    if (!p || getSelection().toString()) return;
-    const both = pair(p);
-    fold(both, () => both.forEach((one) => setOpen(one, true)), true);
+    if (fine.matches || event.target.closest('a, button, .note-zone')) return;
+    const [p, piece] = pieceAt(event.clientX, event.clientY);
+    light(p && !(lit && lit.p === p && lit.piece === piece) ? p : null, piece);
   });
 })();
 

@@ -263,24 +263,8 @@ a.rc-ref.rc-key:hover{background-image:linear-gradient(transparent 52%,color-mix
   .rc-volume-strip img{width:76px;height:108px}
   .rc-volume-chapter-thumb{width:56px;height:56px}
 }
-/* 折叠阅读（只在带这些标记的页面上起作用）：折叠时每段只留要点句（作者原句），段尾一个“⋯”，点开看全文。
-   展开后读过的要点句淡一档，其余不加任何标记：展开时要点句的替身字飞到新位置（.rc-fly 一层），补出来的句子淡入。
-   展开的段落末尾有一个和字等高的细线小箭头，只有它能折回 */
-.rc-skim p[data-fold]:not(.rc-open) .rc-rest{display:none}
-/* 点开的段落里，读过的要点句淡一档，眼睛自然落到新出来的句子上，不会把读过的再读一遍；整页看全文时不区分 */
-.rc-skim p[data-fold].rc-open .rc-brief{color:color-mix(in srgb,var(--rc-ink) 45%,var(--rc-paper))}
-.rc-skim p[data-fold]:not(.rc-open){cursor:pointer}
-.rc-skim p[data-fold]:not(.rc-open)::after{content:"⋯";margin-left:.35em;color:var(--rc-accent);letter-spacing:.05em;transition:opacity 150ms ease}
-@media (hover:hover) and (pointer:fine){.rc-skim p[data-fold]:not(.rc-open):hover::after{opacity:.6}}
-.rc-flying{overflow:clip}
-.rc-flying .rc-brief,.rc-flying .rc-brief *{color:transparent!important;text-decoration-color:transparent!important}
-.rc-fly{position:absolute;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none}
-.rc-fly span{position:absolute;white-space:pre;will-change:transform}
-.rc-refold{display:inline-block;width:1.1em;height:.8em;margin:0 0 0 .3em;padding:0;border:0;background:none;color:color-mix(in srgb,var(--rc-ink) 40%,var(--rc-paper));vertical-align:baseline;cursor:pointer;animation:rc-refold-in 240ms ease-out 380ms backwards;transition:color 150ms ease}
-.rc-refold svg{display:block;width:100%;height:100%}
-.rc-refold:focus-visible{outline:2px solid var(--rc-accent);outline-offset:2px;border-radius:3px}
-@media (hover:hover) and (pointer:fine){.rc-refold:hover{color:var(--rc-accent)}}
-@keyframes rc-refold-in{from{opacity:0}to{opacity:1}}
+/* Sentence under the pointer (reader-chrome.js): a warm wash like a highlighter stroke, following the pointer at once */
+::highlight(rc-reading){background-color:rgb(226 190 96/.2)}
 /* 本节/本章概括（AI 写的）：一张夹在书页里的纸条，右上角折起一角；一句话用正文的字体，主题词像书后索引一样排成一行。
    纸条随页面放下时轻轻落定一次。ⓘ 说明出处 */
 .rc-gist{position:relative;margin:1.1em 0 1.7em;padding:15px 44px 14px 20px;border-radius:4px 2px 4px 4px;background:color-mix(in srgb,var(--rc-paper) 40%,#fff);box-shadow:0 1px 1px color-mix(in srgb,var(--rc-ink) 6%,transparent),0 10px 26px -18px color-mix(in srgb,var(--rc-ink) 40%,transparent);animation:rc-slip-in var(--rc-spring-time) var(--rc-spring) backwards}
@@ -297,7 +281,7 @@ a.rc-ref.rc-key:hover{background-image:linear-gradient(transparent 52%,color-mix
 .rc-ai:hover::after,.rc-ai:focus::after{opacity:1}
 header>.rc-gist{margin:18px 0 0}
 .toc-chapter .rc-gist{margin:.4em 0 1em;animation:none}
-@media (prefers-reduced-motion:reduce){.rc-ai::after,.rc-refold{transition:none}.rc-gist,.rc-refold{animation:none}}
+@media (prefers-reduced-motion:reduce){.rc-ai::after{transition:none}.rc-gist{animation:none}}
 
 /* Reviews (读后感): the pocket on the contents page and the card it holds. Paper colours come from the page (the pocket a
    flat light apricot; no muddy brown, no gradient); the card's red rules and blue-grey date ink are the only colours of their own. */

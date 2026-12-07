@@ -1,0 +1,18 @@
+/* 折叠阅读（只在带这些标记的页面上起作用）：折叠时每段只留要点句（作者原句），段尾一个“⋯”，点开看全文。
+   展开后读过的要点句淡一档，其余不加任何标记：展开时要点句的替身字飞到新位置（.rc-fly 一层），补出来的句子淡入。
+   展开的段落末尾有一个和字等高的细线小箭头，只有它能折回 */
+.rc-skim p[data-fold]:not(.rc-open) .rc-rest{display:none}
+/* 点开的段落里，读过的要点句淡一档，眼睛自然落到新出来的句子上，不会把读过的再读一遍；整页看全文时不区分 */
+.rc-skim p[data-fold].rc-open .rc-brief{color:color-mix(in srgb,var(--rc-ink) 45%,var(--rc-paper))}
+.rc-skim p[data-fold]:not(.rc-open){cursor:pointer}
+.rc-skim p[data-fold]:not(.rc-open)::after{content:"⋯";margin-left:.35em;color:var(--rc-accent);letter-spacing:.05em;transition:opacity 150ms ease}
+@media (hover:hover) and (pointer:fine){.rc-skim p[data-fold]:not(.rc-open):hover::after{opacity:.6}}
+.rc-flying{overflow:clip}
+.rc-flying .rc-brief,.rc-flying .rc-brief *{color:transparent!important;text-decoration-color:transparent!important}
+.rc-fly{position:absolute;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none}
+.rc-fly span{position:absolute;white-space:pre;will-change:transform}
+.rc-refold{display:inline-block;width:1.1em;height:.8em;margin:0 0 0 .3em;padding:0;border:0;background:none;color:color-mix(in srgb,var(--rc-ink) 40%,var(--rc-paper));vertical-align:baseline;cursor:pointer;animation:rc-refold-in 240ms ease-out 380ms backwards;transition:color 150ms ease}
+.rc-refold svg{display:block;width:100%;height:100%}
+.rc-refold:focus-visible{outline:2px solid var(--rc-accent);outline-offset:2px;border-radius:3px}
+@media (hover:hover) and (pointer:fine){.rc-refold:hover{color:var(--rc-accent)}}
+@keyframes rc-refold-in{from{opacity:0}to{opacity:1}}
